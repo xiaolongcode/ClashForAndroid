@@ -1,5 +1,7 @@
 ## Clash Meta for Android
 
+<sub>源码来自 [MetaCubeX/ClashMetaForAndroid](https://github.com/MetaCubeX/ClashMetaForAndroid)，在此基础上二次开发。</sub>
+
 A Graphical user interface of [Clash.Meta](https://github.com/MetaCubeX/Clash.Meta) for Android
 
 ### Feature
