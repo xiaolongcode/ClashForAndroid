@@ -14,6 +14,11 @@ class ServiceStore(context: Context) {
             .asStoreProvider()
     )
 
+    var directRulesText: String by store.string(
+        key = "custom_direct_rules",
+        defaultValue = ""
+    )
+
     var activeProfile: UUID? by store.typedString(
         key = "active_profile",
         from = { if (it.isBlank()) null else UUID.fromString(it) },

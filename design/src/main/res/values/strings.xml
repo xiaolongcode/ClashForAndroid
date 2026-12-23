@@ -373,4 +373,8 @@
     <string name="shortcut_start_long">Start Clash service</string>
     <string name="shortcut_stop_short">Stop Clash</string>
     <string name="shortcut_stop_long">Stop Clash service</string>
+    <string name="custom_direct_rules">Custom direct rules</string>
+    <string name="custom_direct_rules_hint">Example: DOMAIN-SUFFIX,example.com or IP-CIDR,1.2.3.4/32</string>
+    <string name="invalid_direct_rule">Invalid rule. Use DOMAIN, DOMAIN-SUFFIX or IP-CIDR.</string>
+    <string name="batch_direct_rules_hint">Paste one rule per line. YAML list entries ending in ,DIRECT are supported.</string>
 </resources>

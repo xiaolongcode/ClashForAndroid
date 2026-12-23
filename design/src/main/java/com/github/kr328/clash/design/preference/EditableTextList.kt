@@ -21,6 +21,8 @@ fun <T> PreferenceScreen.editableTextList(
     @StringRes title: Int,
     @DrawableRes icon: Int? = null,
     @StringRes placeholder: Int? = null,
+    validate: ((String) -> Boolean)? = null,
+    parseBatch: ((String) -> List<String>)? = null,
     configure: EditableTextListPreference<T>.() -> Unit = {},
 ): EditableTextListPreference<T> {
     val impl =
@@ -63,7 +65,9 @@ fun <T> PreferenceScreen.editableTextList(
                     impl.list,
                     context,
                     adapter,
-                    impl.title
+                    impl.title,
+                    validate,
+                    parseBatch
                 )
 
                 withContext(Dispatchers.IO) {
@@ -83,6 +87,8 @@ private suspend fun <T> requestEditTextList(
     context: Context,
     adapter: TextAdapter<T>,
     title: CharSequence,
+    validate: ((String) -> Boolean)?,
+    parseBatch: ((String) -> List<String>)?,
 ): List<T>? {
     val recyclerAdapter = EditableTextListAdapter(
         context,
@@ -94,11 +100,20 @@ private suspend fun <T> requestEditTextList(
         val text = context.requestModelTextInput(
             initial = "",
             title = title,
-            hint = title
+            hint = if (parseBatch != null) context.getString(R.string.batch_direct_rules_hint) else title,
+            error = if (parseBatch != null) context.getString(R.string.invalid_direct_rule) else null,
+            validator = { input -> parseBatch == null || runCatching { parseBatch(input) }.isSuccess },
+            multiline = parseBatch != null,
         )
 
         if (text.isNotBlank()) {
-            recyclerAdapter.addElement(text)
+            if (parseBatch != null) {
+                val batch = runCatching { parseBatch(text) }.getOrNull()
+                if (batch != null) batch.forEach { item ->
+                    if (!recyclerAdapter.values.contains(adapter.to(item))) recyclerAdapter.addElement(item)
+                }
+            } else if (validate == null || validate(text)) recyclerAdapter.addElement(text)
+            else android.widget.Toast.makeText(context, R.string.invalid_direct_rule, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

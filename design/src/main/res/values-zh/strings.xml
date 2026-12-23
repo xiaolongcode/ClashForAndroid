@@ -282,4 +282,8 @@
     <string name="shortcut_start_long">启动 Clash 服务</string>
     <string name="shortcut_stop_short">停止 Clash</string>
     <string name="shortcut_stop_long">停止 Clash 服务</string>
+    <string name="custom_direct_rules">自定义直连规则</string>
+    <string name="custom_direct_rules_hint">示例：DOMAIN-SUFFIX,example.com 或 IP-CIDR,1.2.3.4/32</string>
+    <string name="invalid_direct_rule">规则无效，请使用 DOMAIN、DOMAIN-SUFFIX 或 IP-CIDR。</string>
+    <string name="batch_direct_rules_hint">每行一条，可直接粘贴带 - 和 ,DIRECT 的规则。</string>
 </resources>

@@ -3,6 +3,8 @@ package com.github.kr328.clash.design
 import android.content.Context
 import android.view.View
 import com.github.kr328.clash.core.model.ConfigurationOverride
+import com.github.kr328.clash.service.CustomDirectRules
+import com.github.kr328.clash.service.store.DirectRulesSettings
 import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.design.databinding.DesignSettingsOverideBinding
@@ -24,6 +26,8 @@ class OverrideSettingsDesign(
     enum class Request {
         ResetOverride
     }
+
+    private val directRules = DirectRulesSettings(context)
 
     private val binding = DesignSettingsOverideBinding
         .inflate(context.layoutInflater, context.root, false)
@@ -71,6 +75,14 @@ class OverrideSettingsDesign(
 
         val screen = preferenceScreen(context) {
             category(R.string.general)
+
+            editableTextList(
+                value = directRules::rules,
+                adapter = TextAdapter.String,
+                title = R.string.custom_direct_rules,
+                placeholder = R.string.custom_direct_rules_hint,
+                parseBatch = { input -> CustomDirectRules.parseBatch(input) },
+            )
 
             editableText(
                 value = configuration::httpPort,

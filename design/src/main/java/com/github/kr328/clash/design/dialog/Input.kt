@@ -16,8 +16,9 @@ suspend fun Context.requestModelTextInput(
     hint: CharSequence? = null,
     error: CharSequence? = null,
     validator: Validator = ValidatorAcceptAll,
+    multiline: Boolean = false,
 ): String {
-    return this.requestModelTextInput(initial, title, null, hint, error, validator)!!
+    return this.requestModelTextInput(initial, title, null, hint, error, validator, multiline)!!
 }
 
 suspend fun Context.requestModelTextInput(
@@ -27,6 +28,7 @@ suspend fun Context.requestModelTextInput(
     hint: CharSequence? = null,
     error: CharSequence? = null,
     validator: Validator = ValidatorAcceptAll,
+    multiline: Boolean = false,
 ): String? {
     return suspendCancellableCoroutine {
         val binding = DialogTextFieldBinding
@@ -67,6 +69,12 @@ suspend fun Context.requestModelTextInput(
                 binding.textLayout.hint = hint
 
             binding.textField.apply {
+                if (multiline) {
+                    inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    minLines = 4
+                    maxLines = 10
+                    setHorizontallyScrolling(false)
+                }
                 binding.textLayout.isErrorEnabled = error != null
 
                 doOnTextChanged { text, _, _, _ ->

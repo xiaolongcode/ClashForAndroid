@@ -1,6 +1,9 @@
 package com.github.kr328.clash.service.clash.module
 
 import android.app.Service
+import android.system.Os
+import com.github.kr328.clash.service.CustomDirectRules
+import java.io.File
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
@@ -20,6 +23,12 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
     private val store = ServiceStore(service)
     private val reload = Channel<Unit>(Channel.CONFLATED)
 
+    private fun removeRuntimeDirectory(dir: File) {
+        // Children are only a generated config file and symlinks; never recurse into links.
+        dir.listFiles()?.forEach { it.delete() }
+        dir.delete()
+    }
+
     override suspend fun run() {
         val broadcasts = receiveBroadcast {
             addAction(Intents.ACTION_PROFILE_CHANGED)
@@ -27,6 +36,7 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
         }
 
         var loaded: UUID? = null
+        var activeRuntime: File? = null
 
         reload.trySend(Unit)
 
@@ -57,7 +67,31 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
 
                 Clash.setAgeSecretKey(active.ageSecretKey?.takeIf { it.isNotBlank() })
 
-                Clash.load(service.importedDir.resolve(active.uuid.toString())).await()
+                val original = service.importedDir.resolve(active.uuid.toString())
+                val rules = store.directRulesText.lineSequence().filter { it.isNotBlank() }.toList()
+                var nextRuntime: File? = null
+                try {
+                    val loadDir = if (rules.isEmpty()) original else {
+                        val base = service.filesDir.resolve("direct-rule-runtime")
+                        check(base.exists() || base.mkdirs()) { "Cannot create rules runtime directory" }
+                        val dir = File(base, UUID.randomUUID().toString())
+                        check(dir.mkdir()) { "Cannot create rules runtime profile" }
+                        nextRuntime = dir
+                        val yaml = original.resolve("config.yaml").readText(Charsets.UTF_8)
+                        dir.resolve("config.yaml").writeText(CustomDirectRules.prepend(yaml, rules), Charsets.UTF_8)
+                        val children = original.listFiles() ?: error("Cannot read profile files")
+                        children.filter { it.name != "config.yaml" }.forEach {
+                            Os.symlink(it.absolutePath, dir.resolve(it.name).absolutePath)
+                        }
+                        dir
+                    }
+                    Clash.load(loadDir).await()
+                } catch (e: Exception) {
+                    nextRuntime?.let(::removeRuntimeDirectory)
+                    throw e
+                }
+                activeRuntime?.let(::removeRuntimeDirectory)
+                activeRuntime = nextRuntime
 
                 val remove = SelectionDao().querySelections(active.uuid)
                     .filterNot { Clash.patchSelector(it.proxy, it.selected) }
