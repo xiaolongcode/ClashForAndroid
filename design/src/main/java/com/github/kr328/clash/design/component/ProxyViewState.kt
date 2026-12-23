@@ -52,7 +52,7 @@ class ProxyViewState(
                 }
             }
         } else {
-            title = proxy.title
+            title = proxy.name
             subtitle = proxy.subtitle
         }
 
