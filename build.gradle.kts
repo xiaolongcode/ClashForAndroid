@@ -47,7 +47,7 @@ subprojects {
         defaultConfig {
             if (isApp) {
                 val customApplicationId = queryConfigProperty("custom.application.id") as? String?
-                applicationId = customApplicationId.takeIf { it?.isNotBlank() == true } ?: "com.github.metacubex.clash"
+                applicationId = customApplicationId.takeIf { it?.isNotBlank() == true } ?: if (project.findProperty("cmfaPrebuilt") == "true") "com.github.metacubex.clash.custom" else "com.github.metacubex.clash"
             }
 
             project.name.let { name ->
@@ -65,7 +65,7 @@ subprojects {
             resValue("integer", "release_code", "$versionCode")
 
             ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                abiFilters += if (project.findProperty("cmfaPrebuilt") == "true") listOf("arm64-v8a") else listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
             }
 
             externalNativeBuild {
@@ -81,9 +81,11 @@ subprojects {
             }
         }
 
-        ndkVersion = "29.0.14206865"
+        if (project.findProperty("cmfaPrebuilt") != "true") {
+            ndkVersion = "29.0.14206865"
+        }
 
-        compileSdkVersion(defaultConfig.targetSdk!!)
+        compileSdkVersion(if (project.findProperty("cmfaPrebuilt") == "true") 36 else defaultConfig.targetSdk!!)
 
         if (isApp) {
             packagingOptions {
@@ -188,14 +190,14 @@ subprojects {
                     isEnable = true
                     isUniversalApk = true
                     reset()
-                    include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                    if (project.findProperty("cmfaPrebuilt") == "true") include("arm64-v8a") else include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
                 }
             }
         }
 
         compileOptions {
-            sourceCompatibility = JavaVersion.VERSION_21
-            targetCompatibility = JavaVersion.VERSION_21
+            sourceCompatibility = if (project.findProperty("cmfaPrebuilt") == "true") JavaVersion.VERSION_17 else JavaVersion.VERSION_21
+            targetCompatibility = if (project.findProperty("cmfaPrebuilt") == "true") JavaVersion.VERSION_17 else JavaVersion.VERSION_21
         }
     }
 }

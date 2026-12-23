@@ -61,7 +61,7 @@ afterEvaluate {
     val downloadGeoFilesTask = tasks["downloadGeoFiles"]
 
     tasks.forEach {
-        if (it.name.startsWith("assemble")) {
+        if (project.findProperty("cmfaPrebuilt") != "true" && it.name.startsWith("assemble")) {
             it.dependsOn(downloadGeoFilesTask)
         }
     }

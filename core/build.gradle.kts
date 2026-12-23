@@ -9,9 +9,11 @@ plugins {
     id("golang-android")
 }
 
+val usePrebuilt = project.findProperty("cmfaPrebuilt") == "true"
+
 val golangSource = file("src/main/golang/native")
 
-golang {
+if (!usePrebuilt) golang {
     sourceSets {
         create("alpha") {
             tags.set(listOf("foss","with_gvisor","cmfa"))
@@ -29,6 +31,8 @@ golang {
 }
 
 android {
+    if (usePrebuilt) sourceSets.getByName("main").jniLibs.srcDir("src/prebuilt/jniLibs")
+    if (!usePrebuilt) {
     productFlavors {
         all {
             externalNativeBuild {
@@ -46,6 +50,7 @@ android {
             path = file("src/main/cpp/CMakeLists.txt")
         }
     }
+    }
 }
 
 dependencies {
@@ -56,7 +61,7 @@ dependencies {
     implementation(libs.kotlin.serialization.json)
 }
 
-afterEvaluate {
+if (!usePrebuilt) afterEvaluate {
     tasks.withType(GolangBuildTask::class.java).forEach {
         it.inputs.dir(golangSource)
     }
@@ -64,7 +69,7 @@ afterEvaluate {
 
 val abis = listOf("arm64-v8a" to "Arm64V8a", "armeabi-v7a" to "ArmeabiV7a", "x86" to "X86", "x86_64" to "X8664")
 
-androidComponents.onVariants { variant ->
+if (!usePrebuilt) androidComponents.onVariants { variant ->
     val cmakeName = if (variant.buildType == "debug") "Debug" else "RelWithDebInfo"
 
     abis.forEach { (abi, goAbi) ->
